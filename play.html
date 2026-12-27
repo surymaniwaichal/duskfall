@@ -1,0 +1,516 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Play Duskfall – Lunar Lander</title><link rel="icon" href="icon.png">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#071424">
+<style>
+:root{--mint:#88fbe0;--ink:#081729;--white:#f4f8fa;--muted:#bccde1;--sun:#ffcc72;--line:#aec8eb42;--solid:#0a1a2c;--accent:var(--mint)}
+*{box-sizing:border-box;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;touch-action:none}
+body{background:#050f1b;margin:0;overflow:hidden;font:16px Arial,sans-serif;color:var(--white);overscroll-behavior:none}
+button{font:inherit;font-weight:700;font-size:1rem;letter-spacing:.01em;color:inherit;border:1px solid var(--line);border-radius:.75rem;background:#10243bd9;min-height:3.35rem;padding:.65rem 1.3rem;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:.6rem;box-shadow:0 3px 9px #0001}
+button:active,.held{transform:translateY(2px);filter:brightness(1.3)}
+button:disabled{cursor:default;filter:none;transform:none}
+button:focus-visible{outline:solid 3px var(--sun);outline-offset:2px}
+button.primary{background:var(--mint);color:#081c27;border-color:var(--mint);box-shadow:0 4px 0 #359d91}
+button.primary:active,.primary.held{background:#ffcc72;border-color:#ffcc72;box-shadow:none;filter:none}
+button svg{width:1.45rem;height:1.45rem;stroke:currentColor;fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.9}
+[hidden]{display:none!important}
+#app{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);isolation:isolate;overflow:hidden}
+#bg,#fg,.screen{position:absolute;inset:0;width:100%;height:100%}
+#bg,#fg{pointer-events:none}#bg{z-index:-2}#fg{z-index:0}.screen{z-index:1}
+.haze{position:absolute;inset:0;background:linear-gradient(90deg,#03101fda,#06162948 53%,transparent 77%),linear-gradient(0deg,#0410208f,transparent 32%);z-index:-1}
+.top,.row,.bar,.actions,.spread,.buttons,.stat,.stars{display:flex;align-items:center;gap:.8rem}
+.spread,.bar{justify-content:space-between}
+.top{position:absolute;right:3.4%;top:5.2%;z-index:3}
+.icon{padding:0;min-width:3.2rem;min-height:3.2rem;border-radius:50%;background:#08172bc9}
+.pill{display:inline-flex;align-items:center;gap:.44rem;color:var(--white);border-radius:5rem;background:#071527bf;border:1px solid var(--line);padding:.65rem 1.1rem;font-size:1.05rem;font-weight:bold;line-height:1.25}
+.star{color:var(--sun);font-size:1.3em;line-height:1;font-style:normal}.dim{color:#43536c}
+#brand{position:absolute;left:6%;top:8%;display:flex;align-items:center;gap:.8rem}
+#brand svg{width:2.4rem;height:2.4rem}
+.kicker{text-transform:uppercase;letter-spacing:.17em;font-size:.9rem;color:var(--mint);font-weight:bold}
+#hero{position:absolute;left:6%;top:46%;transform:translateY(-50%);width:61%}
+h1,h2,h3,p{margin:0}
+h1{font-size:6.3rem;font-family:Arial,sans-serif;font-weight:1000;letter-spacing:-.038em;line-height:.99;transform:skew(-9deg);margin:0 0 1.15rem -.2rem;text-shadow:0 .3rem 2rem #03102483}
+h1 span{color:var(--mint)}
+h2{font-size:2.25rem;letter-spacing:-.045em}h3{font-size:1.45rem;letter-spacing:-.02em}p{font-size:1.12rem;color:var(--muted);line-height:1.4}
+#hero p{font-size:1.33rem;color:#edf5ff;letter-spacing:.01em}
+#homeActions{position:absolute;bottom:10%;left:6%;display:flex;gap:.75rem}
+#homeActions button{min-height:4.15rem;font-size:1.15rem}#play{min-width:11rem}
+#creator{position:absolute;bottom:3%;left:6%;color:#a1b2c6;font:400 min(1.02rem,clamp(10px,.84rem,16px))/1.16 Arial,sans-serif;letter-spacing:.025em;white-space:nowrap;pointer-events:none}
+#creator span{color:#d1deeb;font-weight:500}
+#shipTag{position:absolute;bottom:11%;right:5.75%;text-align:right;text-shadow:0 2px 5px #0009}
+#shipTag strong{display:block;font-size:1.65rem;margin-top:.25rem}
+.overlay{background:linear-gradient(110deg,#061222f7,#071529b3);padding:4.8% 6% 3%}
+.overlay .bar{height:11%}
+.back{min-width:4rem;border-radius:.7rem;padding:.6rem 1rem;font-size:1.05rem}
+#tabs{margin:3.7% 0 2.3%;display:grid;grid-template-columns:repeat(4,1fr);gap:.6rem}
+#tabs button{min-height:3.2rem;background:#13253de6;font-size:1.02rem;padding:.6rem}
+#tabs button.chosen{color:var(--ink);background:var(--mint)}
+#levels{display:grid;grid-template-columns:repeat(3,1fr);gap:1rem;height:57%}
+#levels button{position:relative;flex-direction:column;align-items:flex-start;gap:.55rem;background:#0a1b30c9;font-size:1.2rem;margin:0;white-space:nowrap}
+#levels button.current{border-color:var(--mint);background:linear-gradient(125deg,#165052e6,#0c2c3dde)}
+#levels .num{letter-spacing:.12em;color:var(--mint);font:bold .92rem monospace}
+#levels button:disabled{color:#9cacbf;background:#0a16269e}
+#levels button:disabled .num{color:#8fa1ba}
+#levels svg{position:absolute;right:1.1rem;top:1.1rem;color:#879db5}
+.stars{gap:.22rem}
+#shipList{display:grid;grid-template-columns:repeat(5,1fr);gap:.8rem;margin:3.7% 0 2.1%;height:43%}
+#shipList button{height:100%;padding:.45rem .3rem;display:flex;flex-direction:column;position:relative;font-size:1.14rem;background:#0b1b31d9;gap:.18rem;min-width:0}
+#shipList canvas{width:92%;height:72%;object-fit:contain}
+#shipList .chosen{background:#163341de;border-color:var(--accent)}
+#shipList svg{position:absolute;right:.5rem;top:.5rem;height:1.1rem;color:#dae3fa}
+#specs{display:grid;grid-template-columns:1fr 30% 24%;gap:1.8rem;align-items:center;min-height:26%}
+#specs h3{font-size:1.45rem;color:var(--accent);margin-bottom:.4rem}
+#specs p{font-size:1.02rem}#equip{font-size:1.05rem;padding:.9rem .35rem}
+.stat{margin:.6rem 0;font-size:1rem;justify-content:space-between;color:#d3e1f1}
+.track{height:.48rem;border-radius:.5rem;width:53%;background:#58687a75;overflow:hidden}
+.track i{height:100%;display:block;background:var(--accent)}
+#hud{position:absolute;top:0;left:0;width:100%;display:flex;justify-content:space-between;align-items:center;gap:.65rem;padding:1.4% 3% 2%;background:linear-gradient(#031126ed,#0311259e 69%,transparent);font-variant-numeric:tabular-nums}
+#hud>div{display:grid;gap:.3rem;flex:1}
+#hud b{font-size:1.27rem;white-space:nowrap}#hud small{font-size:.8em;font-weight:400;color:#c1d1e4}
+#hud label{font-size:.9rem;color:#c4d6e9;font-weight:bold;letter-spacing:.06em}
+#hud #mission{flex:1.3}#hud #mission b{color:var(--mint);font-size:1.15rem}
+#hud .good{color:var(--mint)}#hud .bad{color:#ffaf7f}
+#hud button{min-height:3rem;border-radius:.7rem;min-width:3.2rem;padding:0;font-size:1rem}
+#assist.on{background:var(--mint);color:var(--ink)}
+#fuelbar{width:84%;height:1.25rem;background:#0e1d30;border:1px solid #b9d1dcaa;position:relative;overflow:hidden;border-radius:.3rem}
+#fuelbar i{height:100%;background:var(--mint);display:block}
+#hint{position:absolute;left:50%;top:21%;transform:translateX(-50%);width:max-content;max-width:41%;text-align:center;background:#051526e8;padding:.85rem 1.25rem;border-radius:.9rem;border:1px solid #85f5df50;pointer-events:none}
+#hint strong{display:block;color:var(--mint);font-size:1.32rem}
+#hint small{display:block;margin-top:.4rem;color:var(--mint);font-size:.91rem}#hint p{font-size:1.03rem;color:#eaf3ff;margin-top:.38rem}
+#stick{position:absolute;bottom:4%;display:flex;align-items:center;gap:.85rem;left:3.4%;right:3.4%;pointer-events:none}
+#stick button{min-height:5.65rem;min-width:6.6rem;border-radius:1.4rem;flex-direction:column;gap:.15rem;color:var(--white);font-size:.92rem;pointer-events:auto;box-shadow:0 .25rem 0 #020a17}
+#stick svg{width:2.65rem;height:2.65rem;stroke-width:2.6}
+#stick .held{background:#2c6985}
+#stick #burn{margin-left:auto;min-width:12rem;background:var(--mint);color:#061f29;flex-direction:row;gap:.6rem;font-weight:900;letter-spacing:.08em;font-size:1.32rem;box-shadow:0 .28rem 0 #439a95}
+#stick #burn.held{background:var(--sun);box-shadow:none}
+#drift{position:absolute;bottom:2.2%;left:50%;text-align:center;transform:translateX(-50%);font-size:.96rem;font-weight:600;text-shadow:0 1px 4px #000;color:#deeeff}
+#sheet{background:#030b19ae;display:flex;align-items:center;justify-content:center;z-index:3}
+.panel{width:46rem;max-width:79%;background:#081729f7;border:1px solid #445a77;border-radius:1.4rem;padding:1.9rem 2.2rem;text-align:center;box-shadow:0 1rem 4rem #030b1980}
+.panel h2{margin:.55rem 0}.panel p{margin:.8rem 0 1.2rem;color:#d1e0ee}
+.panel .buttons{justify-content:center;margin-top:1.25rem}.panel button{flex:1;padding:.6rem .7rem;font-size:1.04rem}
+.panel .stars{justify-content:center;font-size:1.9rem;margin:.55rem 0}
+#bonus{color:var(--mint);font-weight:bold}
+@media(max-aspect-ratio:1/1){body:after{content:'Rotate your phone for a larger view';position:absolute;bottom:6%;left:0;width:100%;text-align:center;color:#a5bccd;font:15px Arial;pointer-events:none}}
+</style></head>
+<body><div id="app"><canvas id="bg" width="1120" height="546"></canvas><div id="mist" class="haze"></div><canvas id="fg" width="1120" height="546"></canvas>
+<div id="home" class="screen">
+<div class="top"><a href="index.html" style="color:#c7d6ec;font:700 1.01rem Arial;text-decoration:none;display:inline-flex;align-items:center;min-height:3.4rem;padding:.6rem">← Website</a><div class="pill"><i class="star">★</i><span id="score"></span></div><button class="icon" id="audio" aria-label="Toggle sound"></button></div>
+<div id="brand"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="13" fill="#85efd8"/><ellipse cx="20" cy="20" rx="21" ry="5" transform="rotate(-32 20 20)" fill="none" stroke="#070f19" stroke-width="5"/><ellipse cx="20" cy="20" rx="21" ry="5" transform="rotate(-32 20 20)" fill="none" stroke="#85efd8" stroke-width="2"/></svg><span class="kicker">Lunar lander</span></div>
+<div id="hero"><h1>DUSK<span>FALL</span></h1><p id="missionTitle"></p></div>
+<div id="homeActions"><button class="primary" id="play">Play</button><button id="map">Levels</button><button id="bay">Hangar</button></div>
+<small id="creator">Created by <span>Surymani Waichal</span></small>
+<div id="shipTag"><div class="kicker">Selected rocket</div><strong id="shipName"></strong></div></div>
+<div id="routes" class="screen overlay" hidden><div class="bar"><div class="row"><button class="back" id="toHome">Back</button><h2>Levels</h2></div><div class="pill" id="worldStars"></div></div><div id="tabs"></div><div id="levels"></div></div>
+<div id="garage" class="screen overlay" hidden><div class="bar"><div class="row"><button class="back" id="return">Back</button><h2>Hangar</h2></div><p id="fleetCount"></p></div>
+<div id="shipList"></div><div id="specs"><div><h3 id="type"></h3><p id="about"></p></div><div id="stats"></div><button id="equip" class="primary"></button></div></div>
+<div id="fly" class="screen" hidden>
+<div id="hud"><div id="mission"><label id="number"></label><b id="rocket"></b></div><div><label>ALTITUDE</label><b id="alt"></b></div><div><label>VERTICAL</label><b id="fall"></b></div><div><label>DRIFT</label><b id="side"></b></div><div><label>TILT</label><b id="angle"></b></div><div><label>FUEL</label><div id="fuelbar"><i id="tank"></i></div></div><button id="assist" aria-label="Toggle half speed">1×</button><button id="pause" aria-label="Pause" class="icon"><svg viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="4"/></svg></button></div>
+<div id="hint"></div><div id="stick"><button id="left"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>LEFT</button><button id="right"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>RIGHT</button><button id="burn"><svg viewBox="0 0 24 24"><path d="M12 22c-8 0-10-8-6-14l2 5c3-4 5-7 3-12 6 3 10 10 8 16-1 3-4 5-7 5Z"/><path d="M10 20l3-6 2 6"/></svg>BURN</button></div><div id="drift"></div></div>
+<div id="sheet" class="screen" hidden><div class="panel"><div id="title" class="kicker"></div><h2 id="result"></h2><div class="stars" id="earned"></div><p id="summary"></p><div id="bonus"></div><div class="buttons" id="options"></div></div></div>
+</div><script>
+'use strict';
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+function rng(s){return ()=>{s=(Math.imul(s,1664525)+1013904223)>>>0;return (s+.5)/4294967296}}
+const ships=[
+ ['Kestrel','Balanced',15.8,1.00,1.00,0,'#81f5df','Steady power and forgiving steering.'],
+ ['Comet','Sprinter',20.4,1.36,.79,0,'#ff9958','Quick bursts and sharp turns. Tap the engine lightly.'],
+ ['Atlas','Heavy lander',17.8,.72,1.26,2,'#f6d471','A wide stance and a large tank for long approaches.'],
+ ['Phantom','Interceptor',22.6,1.12,.86,6,'#b7a0ff','Twin engines for braking in high gravity.'],
+ ['Aurora','Explorer',18.6,1.47,1.18,12,'#81cfff','Fast steering and extra range for the outer moons.']
+];
+const regions=['Dusk Ridge','Glacier Bay','Ember Rift','Nightfall'];
+const stages=[
+ ['First light',0,41,0,0,0,0,0,0,'Stay upright. Hold burn near 16 m to brake.'],
+ ['Side step',-13,48,0,0,0,0,0,0,'Lean right while burning. Release to straighten.'],
+ ['Return arc',22,57,-1,-4,0,0,0,0,'Brake your drift with a short opposite burn.'],
+ ['Long shadow',-33,63,3,5,0,0,0,0,'Use short bursts to keep your speed low.'],
+ ['High pass',44,70,-3,-7,0,0,0,0,'Keep the sideways speed in the green.'],
+ ['Dusk station',-53,76,5,7,0,0,0,0,'Start steering early. Leave fuel to brake.'],
+ ['Cold front',-24,62,1,4,.55,0,0,0,'Wind pushes right. Lean into it to slow down.'],
+ ['Silver lake',34,58,-2,-4,-.75,0,0,0,'Watch the wind direction above the pad.'],
+ ['Snow line',-40,72,3,-6,-.8,0,0,0,'Burn at an angle to cross the wind.'],
+ ['Blue hour',38,68,-1,-8,.94,0,0,0,'Turn left and burn to fight the crosswind.'],
+ ['Whiteout',-53,77,2,6,1.05,.6,0,0,'The wind changes strength during descent.'],
+ ['Ice shelf',64,80,-4,-5,-1.1,.8,0,0,'Brake early before the pad passes beneath you.'],
+ ['The ferry',0,63,0,0,0,0,14,.46,'Land on the moving platform. Match its speed.'],
+ ['Red shift',-28,67,3,6,0,0,17,.48,'Aim for where the platform will be.'],
+ ['Cinder cone',37,70,-2,0,.5,0,15,.56,'Watch the deck move before you commit.'],
+ ['Molten sea',-42,76,3,-4,-.55,0,19,.51,'Chase the deck with short bursts.'],
+ ['Basalt run',51,72,-4,-3,.58,.42,16,.58,'The sideways gauge is relative to the deck.'],
+ ['Afterburn',-61,78,5,5,.72,.54,21,.48,'Use the turning point of the deck.'],
+ ['Gravity well',19,63,-2,0,0,0,0,0,'Gravity is stronger. Brake earlier.'],
+ ['Black ice',-41,72,3,-3,-.72,.55,0,0,'Balance your burn against the changing wind.'],
+ ['Solar wind',49,80,-3,0,.9,.6,0,0,'Small corrections save fuel.'],
+ ['Last orbit',-42,72,2,4,.35,.4,13,.56,'Match the moving pad and straighten up.'],
+ ['Umbra',56,77,-4,2,-.74,.5,15,.5,'Brake before the platform changes direction.'],
+ ['Event horizon',-66,81,5,3,.65,.75,18,.56,'Final approach. Watch wind, drift and gravity.']
+];
+const HZ=60,dt=1/HZ;
+function course(id,rocket){
+ const [name,x,y,vx,px,w,gust,amp,rate,tip]=stages[id],area=Math.floor(id/6),slot=id%6;
+ const spec=ships[rocket],fuel=([10.6,10,10.8,11.7][area]-.14*slot)*spec[4];
+ const width=[19,16,14,12][area]-slot*.85;
+ return {name,id,rocket,spec,area,slot,x,y,vx,vy:-2.6-area*.5,angle:0,th:0,t:0,px,w,gust,amp,rate,tip,
+  wind:w,gravity:[5.7,6.4,6.9,8.3][area],maxV:[8,6.5,6,5][area]-slot*.22,maxU:[7,6.3,7,6][area]-slot*.2,
+  maxAngle:[.38,.34,.32,.30][area],width,cap:fuel,fuel,end:'',stars:0,pad:px,pv:amp*rate,trail:[],age:0}
+}
+function advance(s,lean,thrust){
+ if(s.end)return;
+ s.t+=dt;
+ const spec=s.spec;
+ s.angle+=(lean*.71-s.angle)*(1-Math.exp(-dt*spec[3]*6.4));
+ s.th=thrust?Math.min(s.fuel*HZ,1):0;
+ s.fuel=Math.max(0,s.fuel-dt*s.th);
+ s.wind=s.w+s.gust*Math.sin(s.t*1.23);
+ s.vx+=(spec[2]*s.th*Math.sin(s.angle)+s.wind-s.vx*(Math.abs(lean)>.1?.11:.46))*dt;
+ s.vy+=(spec[2]*s.th*Math.cos(s.angle)-s.gravity)*dt;
+ s.x+=s.vx*dt;s.y+=s.vy*dt;
+ s.pad=s.px+s.amp*Math.sin(s.t*s.rate);s.pv=s.amp*s.rate*Math.cos(s.t*s.rate);
+ if(s.y<=0){
+  s.y=0;
+  let d=Math.abs(s.x-s.pad);
+  s.end=d>s.width?'Off the pad':Math.abs(s.vy)>s.maxV?'Hard landing':Math.abs(s.vx-s.pv)>s.maxU?'Too much drift':Math.abs(s.angle)>s.maxAngle?'Too much tilt':'Touchdown';
+  if(s.end==='Touchdown')s.stars=1+Number(d<=s.width*.52)+Number(Math.abs(s.vy)<=s.maxV*.6);
+ }else if(Math.abs(s.x)>145||s.y>106)s.end='Out of range';
+}
+const W=1120,H=546, floorY=463,S=3.52,cyan='#81f5df',gold='#ffb366',ice='#eefaff',coral='#ff886b';
+function path(c,points,fill,stroke,width=1,close=true){
+ c.beginPath();for(let p of points)c.lineTo(p[0],p[1]);if(close)c.closePath();
+ if(fill){c.fillStyle=fill;c.fill()}if(stroke){c.strokeStyle=stroke;c.lineWidth=width;c.stroke()}
+}
+function bar(c,x,y,w,h,col){c.fillStyle=col;c.fillRect(x,y,w,h)}
+function line(c,x,y,x1,y1,col,w=1){path(c,[[x,y],[x1,y1]],null,col,w,false)}
+function disk(c,x,y,r,color){c.fillStyle=color;c.beginPath();c.arc(x,y,r,0,2*Math.PI);c.fill()}
+function gradient(c,x,y,x1,y1,st){let g=c.createLinearGradient(x,y,x1,y1);for(let [i,col] of st)g.addColorStop(i,col);return g}
+function glow(c,x,y,r,col){let g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,col);g.addColorStop(1,col.slice(0,7)+'00');disk(c,x,y,r,g)}
+function textAt(c,str,x,y,sz,col,align='left',heavy=600){c.fillStyle=col;c.font=heavy+' '+sz+'px Arial, DejaVu Sans, sans-serif';c.textAlign=align;c.fillText(str,x,y)}
+function backdrop(c,area){
+ const r=rng(289133+area*154);
+ bar(c,0,0,W,H,gradient(c,0,0,0,449,[[0,'#041022'],[.32,'#142b49'],[.6,'#505373'],[.81,'#db8a79'],[1,'#ffc077']]));
+ glow(c,849,358,345,'#ff955873');
+ for(let i=0;i<900;i++){
+  let x=r()*W,y=r()*337,a=r()*(1-y/330);
+  if(a<0)continue;c.globalAlpha=a;disk(c,x,y,.3+r()*.85,ice);
+  if(a>.55&&r()<.16){glow(c,x,y,8,'#95d7ff77');line(c,x,y-3,x,y+3,ice,.7);line(c,x-3,y,x+3,y,ice,.7)}
+ }c.globalAlpha=1;
+ c.save();c.translate([848,233,844,774][area],[162,153,185,181][area]);c.rotate([-.29,.28,-.48,.32][area]);c.scale([1,.75,1.24,1.45][area],[1,.75,1.24,1.45][area]);
+ function rings(start,end){
+ for(let i=0;i<95;i++){
+  let rad=136+r()*108;if(rad>181&&rad<194)continue;
+  c.beginPath();c.ellipse(0,0,rad,rad*.126,0,start,end);c.lineWidth=.35+r()*.9;c.strokeStyle='rgba(243,200,168,'+((rad>156&&rad<181)?.21:.08)*r()+')';c.stroke();
+ }}
+ glow(c,10,8,199,'#e7b6a84d');if(area!==2)rings(Math.PI,2*Math.PI);
+ disk(c,0,0,103,gradient(c,0,-102,0,103,[[0,'#203653'],[.67,'#4c536c'],[.9,'#b77773'],[1,'#f7ba81']]));
+ c.save();c.beginPath();c.arc(0,0,103,0,2*Math.PI);c.clip();
+ for(let i=0;i<230;i++){
+  let yy=r()*206-103;c.beginPath();c.moveTo(-104,yy);c.quadraticCurveTo(0,yy+22,104,yy);c.strokeStyle=r()>.5?'#f3b69613':'#262e470f';c.lineWidth=r()*3;c.stroke();
+ }
+ let shade=c.createRadialGradient(-34,-33,88,-27,-29,140);shade.addColorStop(0,'#0b1d38c7');shade.addColorStop(.7,'#1327442a');shade.addColorStop(1,'#fed5aa85');bar(c,-105,-106,212,214,shade);c.restore();
+ c.beginPath();c.arc(0,0,103,-.6,2.65);c.strokeStyle='#ffc797a0';c.lineWidth=1;c.stroke();if(area!==2)rings(0,Math.PI);c.restore();
+ for(let i=0;i<33;i++){let x=r()*W,y=263+r()*121;bar(c,x,y,35+r()*190,r()*2,'#ffcfad14')}
+ function ridge(base,amp,seed,body,lit,edge){
+  let points=[];
+  for(let x=-5;x<W+13;x+=6){
+   let y=base+amp*(.48*Math.sin(x/89+seed)+.26*Math.sin(x/39+2*seed)+.11*Math.sin(x/15+seed)+.14*r()-.2+Math.min(x,W-x)*.00083);
+   points.push([x,y]);
+  }
+  path(c,[...points,[W,H],[0,H]],body);
+  for(let i=1;i<points.length;i++){let [x,y]=points[i],a=points[i-1];
+   if(y>a[1])path(c,[a,[x,y],[x-13-r()*27,y+r()*28]],lit);
+  }
+  path(c,points,null,edge,1,false);
+ }
+ ridge(350,61,2,'#845969','#b97271','#f6b187');
+ ridge(381,45,5.2,'#573f57','#784e5e','#a2696c');
+ ridge(412,41,2.6,'#302f48','#533b4d','#6d4a59');
+ function tower(x,y,h){
+  let m='#222639';line(c,x,y,x,y-h,m,2);line(c,x-14,y,x,y-h*.75,m,1);line(c,x+14,y,x,y-h*.75,m,1);
+  bar(c,x-6,y-h*.6,12,h*.4,m);bar(c,x-12,y-h*.5,24,3,m);
+  for(let i=1;i<=3;i++)bar(c,x-3,y-h*.68-i*6,6,2,m);
+  glow(c,x,y-h,7,'#ff865aaf');disk(c,x,y-h,1.6,'#ffb076')
+ }
+ tower(122,445,98);tower(162,445,69);tower(983,454,57);
+ for(let i=0;i<73;i++){let x=r()*W;if(x>244&&x<920)continue;let y=421+r()*29;bar(c,x,y,r()*34,42,'#1e2232');if(r()>.45)bar(c,x+2,y+3,5,2,'#ffbd76')}
+ ridge(454,29,1.6,'#171c2c','#2a2a3d','#473640');
+ bar(c,0,463,W,90,gradient(c,0,463,0,550,[[0,'#1b2030'],[1,'#080e18']]));
+ for(let i=0;i<290;i++){let x=r()*W,y=464+r()*82;bar(c,x,y,1+r()*38,r()*2,r()>.5?'#060d194f':'#58506334')}
+ for(let i=0;i<120;i++){let x=r()*W;if(Math.abs(x-560)<64)continue;let y=465+r()*44,h=1+r()*6;path(c,[[x,y],[x+4,y-h],[x+8,y-h*.8],[x+2*h+7,y]],'#0c1320')}
+ if(area===1){disk(c,800,206,41,'#d2f5feaa');disk(c,818,200,41,'#374969');glow(c,800,206,77,'#ccffed44')}
+ if(area===3){glow(c,290,246,138,'#eeaafe67');disk(c,290,246,55,'#ffd4eb');disk(c,291,242,54,'#1b1931')}
+ const img=c.getImageData(0,0,W,H);
+ for(let i=0;i<img.data.length;i+=4){
+  let [rr,gg,bb]=[img.data[i],img.data[i+1],img.data[i+2]],k=(r()-.5)*6;
+  if(area===1)[rr,gg,bb]=[rr*.38+bb*.18,gg*.42+rr*.6+bb*.39,rr*.48+bb*.92+gg*.24];
+  if(area===2)[rr,gg,bb]=[rr*1.24+bb*.28,gg*.67+rr*.08,bb*.51+gg*.06];
+  if(area===3)[rr,gg,bb]=[.68*rr+.26*bb,gg*.36+.12*rr,bb*1.17+rr*.34];
+  img.data[i]=rr+k;img.data[i+1]=gg+k;img.data[i+2]=bb+k
+ }c.putImageData(img,0,0);
+}
+function hull(c,id,x,y,z,angle,power,t){
+ c.save();c.translate(x,y);c.rotate(angle);c.scale(z,z);c.lineJoin='round';c.lineCap='round';
+ let ink='#0c182b',metal='#647993',light='#e1eff4',tint=ships[id][6];
+ const shape=(p,fill,stroke=ink,wide=.85)=>path(c,p,fill,stroke,wide);
+ const mirror=(p,d)=>p.map(q=>[q[0]*d,q[1]]);
+ function jet(cx,cy,scale){
+  c.save();c.translate(cx,cy);c.scale(scale,scale);
+  if(power>0){
+   let f=power*(25+Math.cos(t*33)*2.9+Math.sin(t*19)*3.8);
+   glow(c,0,5,15+f*.74,tint+'af');
+   path(c,[[-4,0],[-3,7],[0,f+4],[3,7],[4,0]],tint);
+   path(c,[[-2.8,0],[0,f*.69+3],[2.8,0]],'#fffce3')
+  }
+  shape([[-3,-5],[3,-5],[5,1],[-5,1]],metal);
+  bar(c,-4,-1,8,1.3,ink);bar(c,-3.4,.7,6.8,.65,power?tint:'#9bb3c7');c.restore()
+ }
+ const wide=[7.4,5.8,10.6,7.8,8.5][id],top=[-26,-31,-18,-25,-26][id];
+ if(id===3||id===4){jet(-5,12,.84);jet(5,12,.84)}else jet(0,12,1);
+ for(let d of [-1,1]){
+  if(id===0)shape(mirror([[4,-7],[13,5],[13,13],[5,8]],d),tint);
+  if(id===1){shape(mirror([[3,-15],[15,11],[7,8],[3,4]],d),tint);shape(mirror([[4,-8],[9,6],[5,2]],d),metal)}
+  if(id===2){
+   jet(11*d,10,.58);shape(mirror([[7,-9],[11,-12],[15,-6],[15,7],[9,8]],d),tint);
+   line(c,d*12,-4,d*12,5,ink,.95)
+  }
+  if(id===3){shape(mirror([[3,-16],[19,8],[19,13],[7,7]],d),'#415779');shape(mirror([[5,-11],[18,9],[6,3]],d),tint,null);line(c,d*15,4,d*16,-6,tint,1.2)}
+  if(id===4){shape(mirror([[4,-8],[13,-18],[12,-5],[18,6],[16,13],[8,6]],d),'#f1fafa');shape(mirror([[7,-8],[12,-10],[11,-1],[16,8],[6,3]],d),tint)}
+  let foot=(id===2?18:14)*d;
+  line(c,wide*d*.82,4,foot,17,ink,2.9);line(c,wide*d*.82,4,foot,17,'#a6c0c9',1.45);
+  line(c,foot-3*d,17,foot+3*d,17,ink,2.7);line(c,foot-2*d,16,foot+2*d,16,tint,.75)
+ }
+ let a=wide;
+ let body=[[0,top],[a*.63,top*.65],[a,-7],[a*.95,8.6],[-a*.95,8.6],[-a,-7],[-a*.63,top*.65]];
+ if(id===2)body=[[-5,top],[5,top],[a,-10],[a,9],[-a,9],[-a,-10]];
+ if(id===3)body=[[0,top],[a,-5],[a*1.3,9],[-a*1.3,9],[-a,-5]];
+ const grad=gradient(c,-a,0,a,0,[[0,metal],[.23,light],[.43,'#ffffff'],[.75,'#bdced9'],[1,'#738da2']]);
+ shape(body,id===3?'#253551':grad);
+ if(id!==2)shape([[0,top],[a*.62,top*.65],[-a*.62,top*.65]],tint,null);
+ else bar(c,-5,-17.7,10,2.4,tint);
+ if(id===2||id===3){
+  shape([[-a*.74,-9],[a*.74,-9],[a*.6,-3],[-a*.6,-3]],'#122739',metal,.65);
+  path(c,[[-a*.6,-8.3],[a*.58,-8.3],[1,-6.8],[-a*.55,-5.8]],tint);
+ }else{
+  disk(c,0,-6.3,4.8,ink);disk(c,0,-6.3,3.7,'#325676');disk(c,-.7,-6.8,2.75,tint);disk(c,-1.65,-7.6,.9,ice)
+ }
+ bar(c,-a*.91,3.1,a*1.82,3,tint);bar(c,-a*.91,6.1,a*1.82,.72,ink);
+ for(let i=-1;i<=1;i++)bar(c,i*1.85-.55,.1,1.1,1.4,ink);
+ c.restore()
+}
+function field(c,s){
+ const u=560+s.pad*S,w=s.width*S;
+ if(s.amp)line(c,560+(s.px-s.amp)*S,floorY+13,560+(s.px+s.amp)*S,floorY+13,'#63717b',2);
+ const shade=gradient(c,0,377,0,464,[[0,'#6ffad900'],[1,'#6ffad931']]);
+ bar(c,u-w,377,2*w,86,shade);
+ for(let d of [-1,1]){
+  let x=u+(w+4)*d;bar(c,x-2,444,4,25,'#152332');bar(c,x-2,441,4,11,cyan);glow(c,x,443,18,'#70ffe8d8')
+ }
+ bar(c,u-w-4,463,2*w+8,12,'#080c18');bar(c,u-w,461,2*w,4,cyan);bar(c,u-w*.52,461,w*1.04,4,'#f6fff9');
+ for(let x=u-w+3;x<u+w-4;x+=8)line(c,x,473,x+4,467,'#5d7582',2);
+ glow(c,u,463,50,'#77ffdd29');textAt(c,'PAD '+num(s.id+1),u,495,15,cyan,'center',700);
+ const x=560+s.x*S,y=floorY-s.y*S;
+ if(!s.end&&s.y>10){c.setLineDash([3,7]);line(c,x,y+7,x,461,'#e7f9f14c',1);c.setLineDash([])}
+ if(s.trail.length>1){c.setLineDash([3,8]);path(c,s.trail,null,ships[s.rocket][6]+'9d',1.6,false);c.setLineDash([])}
+ if(!s.end||s.stars)hull(c,s.rocket,x,y-21,1.22,s.end?0:s.angle,s.end?0:s.th,s.t);
+ else{
+  let t=s.age,r=rng(412);
+  glow(c,x,y,54+50*t,'#ff633f5c');
+  for(let k=0;k<54;k++){let dx=(r()-.5)*180,dy=r()*145+20,f=t*dy-156*t*t;if(f>0)disk(c,x+t*dx,y-f,1+r()*4,k%3?gold:ice)}
+ }
+}
+const $=id=>document.getElementById(id),num=n=>('0'+n).slice(-2);
+const gctx=$('fg').getContext('2d'),sc=$('bg').getContext('2d');
+const KEY='duskfall-campaign-1';
+let data={stars:Array(24).fill(0),ship:0,audio:true,level:0},scene='home',area=-1,level=0,chosen=0,world=0,run=null,mode='ready',slow=false,acc=0,prev=0,enterTime=0;
+try{let saved=JSON.parse(localStorage.getItem(KEY));if(saved&&saved.stars&&saved.stars.length===24)data=saved}catch(e){}
+level=data.level;
+function save(){try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){}}
+function completed(){return data.stars.filter(v=>v>0).length}
+function total(a=data.stars){return a.reduce((u,v)=>u+v,0)}
+function unlocked(j){return completed()>=ships[j][5]}
+function starRow(n){return [1,2,3].map(i=>'<i class="star '+(i>n?'dim':'')+'">★</i>').join('')}
+const lock='<svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>';
+function fit(){
+ let w=Math.min(innerWidth,innerHeight*2.45),h=Math.min(innerHeight,w/1.78);
+ $('app').style.width=w+'px';$('app').style.height=h+'px';
+ document.documentElement.style.fontSize=Math.min(w/65,h/33)+'px';
+}
+let sound=null,motor,noise;
+function arm(){
+ if(!data.audio)return;
+ try{
+  if(!sound){
+   const a=new (window.AudioContext||window.webkitAudioContext)();sound=a;
+   const buf=a.createBuffer(1,a.sampleRate,a.sampleRate),seq=buf.getChannelData(0);
+   for(let i=0;i<seq.length;i++)seq[i]=Math.random()*2-1;
+   noise=a.createBufferSource();noise.buffer=buf;noise.loop=true;
+   const tone=a.createBiquadFilter();tone.frequency.value=440;tone.type='lowpass';motor=a.createGain();motor.gain.value=0;
+   noise.connect(tone);tone.connect(motor);motor.connect(a.destination);noise.start()
+  }
+  if(sound.state==='suspended')sound.resume().catch(()=>{})
+ }catch(e){}
+}
+let activeBurn=false;
+function rumble(on){
+ on=!!(on&&data.audio);
+ if(motor&&activeBurn!==on){motor.gain.setTargetAtTime(on?.46:0,sound.currentTime,.03);activeBurn=on}
+}
+function hit(win){
+ if(!sound||!data.audio||!noise)return;
+ let src=sound.createBufferSource(),fil=sound.createBiquadFilter(),vol=sound.createGain(),t=sound.currentTime;
+ src.buffer=noise.buffer;fil.type='lowpass';fil.frequency.value=win?1200:350;vol.gain.value=win?.1:.85;vol.gain.exponentialRampToValueAtTime(.0001,t+(win?.17:.65));
+ src.connect(fil);fil.connect(vol);vol.connect(sound.destination);src.start();src.stop(t+.68)
+}
+function audioIcon(){
+ $('audio').innerHTML='<svg viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3z"/><path d="'+(data.audio?'M16 8q4 4 0 8M19 5q7 7 0 14':'M16 9l6 6m0-6-6 6')+'"/></svg>'
+}
+function add(parent,html,fn,cls='',disabled=false){
+ const b=document.createElement('button');b.className=cls;b.innerHTML=html;b.disabled=disabled;b.onclick=fn;$(parent).appendChild(b);return b
+}
+const held=new Map();
+function glowKeys(){for(let id of ['left','right','burn'])$(id).classList.toggle('held',Array.from(held.values()).includes(id))}
+function release(){held.clear();glowKeys();rumble(false)}
+function paint(a){if(area!==a){area=a;backdrop(sc,a)}}
+function show(s){
+ release();scene=s;
+ for(let id of ['home','routes','garage','fly'])$(id).hidden=id!==s;
+ $('sheet').hidden=true;$('mist').hidden=s==='fly';gctx.clearRect(0,0,W,H)
+}
+function home(){
+ show('home');paint(Math.floor(level/6));audioIcon();
+ $('score').textContent=total()+' / 72';
+ $('missionTitle').textContent='Level '+num(level+1)+'   ·   '+stages[level][0];
+ $('shipName').textContent=ships[data.ship][0];
+ $('play').textContent=completed()?'Continue':'Play';
+}
+function levels(n){
+ show('routes');world=n;paint(n);$('tabs').innerHTML='';$('levels').innerHTML='';
+ $('worldStars').innerHTML='<i class="star">★</i> '+total(data.stars.slice(n*6,n*6+6))+' / 18';
+ regions.forEach((v,i)=>add('tabs',v,()=>levels(i),i===n?'chosen':''));
+ for(let i=n*6;i<n*6+6;i++){
+  let locked=i>completed();
+  add('levels','<span class="num">LEVEL '+num(i+1)+'</span>'+stages[i][0]+'<span class="stars">'+starRow(data.stars[i])+'</span>'+(locked?lock:''),()=>launch(i),i===level?'current':'',locked)
+ }
+}
+function garage(j){
+ show('garage');chosen=j;let spec=ships[j],open=unlocked(j);
+ $('app').style.setProperty('--accent',spec[6]);
+ $('fleetCount').textContent=ships.filter((s,i)=>unlocked(i)).length+' of 5 unlocked';
+ $('shipList').innerHTML='';
+ ships.forEach((v,i)=>{
+  let b=add('shipList','<canvas width="240" height="216"></canvas>'+v[0]+(unlocked(i)?'':lock),()=>garage(i),i===j?'chosen':'');
+  let ctx=b.firstChild.getContext('2d');
+  glow(ctx,120,110,111,v[6]+'38');hull(ctx,i,120,130,3.65,0,0,0)
+ });
+ $('type').textContent=spec[0]+' · '+spec[1];$('about').textContent=spec[7];
+ $('stats').innerHTML=['Thrust','Steering','Fuel'].map((v,i)=>'<div class="stat">'+v+'<div class="track"><i style="width:'+Math.round(100*spec[i+2]/[23,1.5,1.3][i])+'%"></i></div></div>').join('');
+ $('equip').disabled=!open;$('equip').textContent=open?(data.ship===j?'Selected':'Select rocket'):'Clear level '+num(spec[5]);
+ $('equip').className=open?'primary':''
+}
+function launch(i){
+ if(i>completed()||i>=24)return;
+ level=i;data.level=i;save();show('fly');mode='ready';acc=0;
+ run=course(i,data.ship);paint(run.area);
+ $('hint').style.top=run.y>52?'50%':'20%';
+ $('number').textContent='LV '+num(i+1);$('rocket').textContent=run.spec[0];
+ $('hint').hidden=false;
+ let tip=i===0?'Fall to '+[16,13,14,11,13][data.ship]+' m, then hold BURN to brake.':run.tip;
+ $('hint').innerHTML='<strong>'+run.name+'</strong><p>'+tip+'</p><small>Tap the sky to start</small>';
+ renderFlight()
+}
+function val(id,v,ok){$(id).innerHTML=v;$(id).className=ok?'good':''}
+function renderFlight(){
+ const s=run;
+ gctx.clearRect(0,0,W,H);field(gctx,s);
+ val('alt',Math.ceil(s.y)+' <small>m</small>',false);
+ val('fall',Math.abs(s.vy).toFixed(1)+(s.vy>0?' ↑':' ↓'),Math.abs(s.vy)<=s.maxV);
+ val('side',Math.abs(s.vx-s.pv).toFixed(1)+(Math.abs(s.vx-s.pv)<.05?'':s.vx>s.pv?' →':' ←'),Math.abs(s.vx-s.pv)<=s.maxU);
+ val('angle',Math.round(Math.abs(s.angle)*180/Math.PI)+'°',Math.abs(s.angle)<=s.maxAngle);
+ $('tank').style.width=100*s.fuel/s.cap+'%';$('tank').style.background=s.fuel/s.cap<.2?'#ff905f':cyan;
+ $('drift').textContent=s.fuel<=0?'TANK EMPTY':(Math.abs(s.wind)>.04?'Wind '+(s.wind>0?'→ ':'← ')+Math.abs(s.wind).toFixed(1)+'   ·   ':'')+(Math.abs(s.x-s.pad)<=s.width?'Over pad':Math.round(Math.abs(s.x-s.pad))+' m '+(s.x>s.pad?'←':'→'));
+}
+function panel(title,big,description,n,bonus,actions){
+ release();$('sheet').hidden=false;$('title').textContent=title;$('result').textContent=big;$('summary').textContent=description;$('bonus').textContent=bonus||'';
+ $('earned').hidden=n===null;$('earned').innerHTML=starRow(n||0);$('options').innerHTML='';
+ actions.forEach(([label,f],i)=>add('options',label,f,i===actions.length-1?'primary':''));
+}
+function pause(){
+ if(scene!=='fly'||(mode!=='flight'&&mode!=='ready'))return;
+ const old=mode;mode='paused';
+ panel('Level '+num(level+1)+' · '+run.name,'Paused','Land within '+run.width.toFixed(1)+' m of centre. Vertical speed ≤ '+run.maxV.toFixed(1)+' m/s, drift ≤ '+run.maxU.toFixed(1)+' m/s and tilt ≤ '+(run.maxAngle*180/Math.PI).toFixed(1)+'°. Tap 1× for half speed.',null,'Stars reward landing, accuracy and a gentle touchdown.',[['Home',home],['Restart',()=>launch(level)],['Resume',()=>{mode=old;$('sheet').hidden=true;acc=0}]])
+}
+function finish(){
+ let s=run;mode='done';
+ let win=!!s.stars,was=completed();
+ if(win){data.stars[level]=Math.max(s.stars,data.stars[level]);if(level<23)data.level=level+1;save()}
+ let unlock=ships.find(v=>v[5]>was&&v[5]<=completed());
+ let result=s.end;
+ let desc={
+ 'Hard landing':'Brake earlier. Touch down at '+s.maxV.toFixed(1)+' m/s vertically or slower.',
+ 'Off the pad':'You missed the centre by '+Math.abs(s.x-s.pad).toFixed(1)+' m. Lean and burn together to steer.',
+ 'Too much tilt':'Release steering slightly earlier to straighten the rocket.',
+ 'Too much drift':'Burn against the drift to match the platform speed.',
+ 'Out of range':'Stay inside the flight area. Use shorter bursts.'
+ };
+ let extra=unlock?'Unlocked '+unlock[0]+' in the hangar.':win?(s.stars===3?'Perfect landing':Math.abs(s.x-s.pad)>s.width*.52?'Land closer to the centre for another star.':'Touch down more gently for another star.'):'Try 0.5× speed for finer control.';
+ const ret=()=>{if(win&&level<23)level++;home()};
+ let actions=[['Home',ret],['Retry',()=>launch(level)]];
+ if(win)actions.push(level<23?['Next level',()=>launch(level+1)]:['Levels',()=>levels(3)]);
+ panel('Level '+num(level+1)+' · '+s.name,win&&completed()===24&&level===23?'Campaign complete':result,win?s.t.toFixed(1)+' seconds   ·   '+Math.abs(s.vy).toFixed(1)+' m/s   ·   '+Math.round(100*s.fuel/s.cap)+'% fuel left':desc[s.end],win?s.stars:null,extra,actions)
+}
+function down(key,id){
+ if(scene!=='fly'||(mode!=='ready'&&mode!=='flight'))return;
+ arm();if(mode==='ready'){mode='flight';$('hint').hidden=true;acc=0}
+ held.set(id,key);glowKeys()
+}
+function up(id){held.delete(id);glowKeys()}
+for(let key of ['left','right','burn']){
+ let b=$(key);b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);down(key,e.pointerId)};
+ b.onpointercancel=b.onpointerup=b.onlostpointercapture=e=>up(e.pointerId)
+}
+$('fly').onpointerdown=e=>{
+ if(mode==='ready' && e.target===$('fly')){arm();mode='flight';$('hint').hidden=true;acc=0}
+};
+const keymap={KeyA:'left',ArrowLeft:'left',KeyD:'right',ArrowRight:'right',KeyW:'burn',ArrowUp:'burn',Space:'burn'};
+window.addEventListener('keydown',e=>{
+ if(e.repeat||e.metaKey||e.ctrlKey||e.altKey)return;
+ if(scene==='fly'&&mode==='ready'&&e.code==='Enter'){arm();mode='flight';$('hint').hidden=true;acc=0;e.preventDefault();return}
+ if(scene==='fly'&&keymap[e.code]){e.preventDefault();down(keymap[e.code],e.code)}
+ if(e.code==='KeyR'&&scene==='fly')launch(level);
+ if(e.code==='Escape'||e.code==='KeyP'){
+ if(scene==='fly'){if(mode==='paused')$('options').lastChild.click();else if(mode==='done')$('options').firstChild.click();else pause()}else home()
+ }
+});
+window.addEventListener('keyup',e=>up(e.code));
+window.addEventListener('blur',()=>{if(mode==='flight')pause();release()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(mode==='flight')pause();release()}});
+document.addEventListener('contextmenu',e=>e.preventDefault());
+$('audio').onclick=()=>{data.audio=!data.audio;arm();audioIcon();save()};
+$('play').onclick=()=>{arm();launch(level)};
+$('map').onclick=()=>levels(Math.floor(level/6));$('bay').onclick=()=>garage(data.ship);
+$('toHome').onclick=$('return').onclick=home;
+$('equip').onclick=()=>{if(unlocked(chosen)){data.ship=chosen;save();home()}};
+$('pause').onclick=pause;$('assist').onclick=()=>{slow=!slow;$('assist').classList.toggle('on',slow);$('assist').textContent=slow?'0.5×':'1×'};
+function loop(time){
+ const delta=prev?clamp((time-prev)*.001,0,.085):0;prev=time;
+ if(scene==='home'){
+  const t=time/1000;
+  gctx.clearRect(0,0,W,H);
+  glow(gctx,815,269,159,ships[data.ship][6]+'2f');
+  hull(gctx,data.ship,807,274+6*Math.sin(t*1.9),5.35,.28+Math.sin(t*.65)*.04,.41,t)
+ }else if(scene==='fly'){
+  if(mode==='flight'){
+   acc+=delta*(slow?.5:1);let v=Array.from(held.values());
+   while(acc>=dt&&!run.end){
+    advance(run,Number(v.includes('right'))-Number(v.includes('left')),v.includes('burn'));
+    if(Math.round(run.t*60)%7===0){run.trail.push([560+run.x*S,floorY-run.y*S-18]);if(run.trail.length>28)run.trail.shift()}
+    acc-=dt
+   }
+   rumble(run.th>0);
+   if(run.end){mode='landing';release();hit(!!run.stars)}
+   renderFlight()
+  }else if(mode==='landing'){
+   run.age+=delta;renderFlight();if(run.age>.8)finish()
+  }
+ }
+ requestAnimationFrame(loop)
+}
+fit();window.addEventListener('resize',fit);home();const startHangar=/^#hangar-([0-4])$/.exec(location.hash);if(startHangar){garage(Number(startHangar[1]))}else{launch(level)}requestAnimationFrame(loop)
+</script></body></html>
